@@ -1,0 +1,32 @@
+services:
+  db:
+    image: postgres:16
+    container_name: coffeeshop_db
+    environment:
+      POSTGRES_USER: greglauray
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: coffeeshop
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U greglauray -d coffeeshop"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build: .
+    container_name: coffeeshop_app
+    ports:
+      - "8001:8001"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+asyncpg://greglauray:password@db:5432/coffeeshop
+    command: uvicorn main:app --host 0.0.0.0 --port 8001 --reload
+
+volumes:
+  postgres_data:
